@@ -49,7 +49,7 @@ std::tuple<float, float> controller::DWA(RoboCompVisualElements::TObject persona
     int currentBest = -1;
      std::optional<arc_> arc = std::nullopt;
     auto obs = obstacle_points(points, CordPersona);
-    for(int v = 0; v<=1000; v +=100)
+    for(int v = 0; v<=1400; v +=100)
     {
         for(float w = Wprev - 1; w <= Wprev + 1; w = w + 0.1 ) // exactamente 21 posiciones de saltos de 0,1 del Wprev -1 al Wprev + 1
         {
@@ -61,11 +61,11 @@ std::tuple<float, float> controller::DWA(RoboCompVisualElements::TObject persona
         if(hit)
         continue;
 
-        if(v > sqrt(2 * 500 * std::max(d_min - 400, 0.f)))
-        continue;
+        if (v > std::sqrt(2.0f * 1000.0f * std::max(d_min - 300.0f, 0.f)))
+            continue;
 
         float cost = COST(v, x, y, h, d_min, CordPersona.x(), CordPersona.y());
-        bool slow = far && v < 150;
+        bool slow = far && v < 400;
         if(currentBest == -1 && !arcs.back().hit){
             arcs.back().chosen = true;
             arcs.back().cost = cost;
@@ -127,7 +127,7 @@ std::tuple<float, float, float, float, bool> controller:: rollout (float v, floa
                 .chosen = false,
                 .hit = false
             };
-    for(int i=0; i<20;i++)
+    for(int i=0; i<12;i++)
     {
         x -= v * std::sin(h)*dt;
         y += v * std::cos(h) * dt;
@@ -138,7 +138,7 @@ std::tuple<float, float, float, float, bool> controller:: rollout (float v, floa
             float dx = x - q.x();
             float dy = y - q.y();
             float d = std::sqrt(dx * dx + dy * dy);
-            if(d < SELF_RANGE && d < depth){
+            if(d < SELF_RANGE && d < q.norm()){
                 arc.hit = true;
                 arcs.push_back(arc);
                 return {0,0,0,0,true};
@@ -162,11 +162,16 @@ float controller::COST(float v, float x, float y, float h, float d_min, float pe
 
     float Cd = std::abs(std::sqrt(std::pow(gx , 2) + std::pow(gy , 2)) - 1000) / 2000;
 
-    float Cc = std::pow(std::max(0.f, 1 - (d_min - SELF_RANGE) / 500) , 2);
+    float Cc = std::pow(std::max(0.f, 1 - (d_min - SELF_RANGE) / 300.f) , 2);
 
-    float Cv= 1 - v/1000; 
+    float Cv= 1 - v/1400.f; 
 
-    return Ch + Cd + Cc + Cv; 
+    float total = 0.8f * Ch + 2.5f * Cd + 1.2f * Cc + 0.6f * Cv;
+
+    if (v == 0.f && std::hypot(personax, personay) > 1100.f)
+        total += 1.5f;
+
+    return total;
 }
 
 void controller::reset_arcs(){
