@@ -2,12 +2,18 @@
 LIST(APPEND SOURCES
   ../src/specificworker.cpp
   ../src/controller.cpp
+  ../src/localizer.cpp
+  ../src/corner_detector.cpp
 )
 
 # Headers set
 LIST(APPEND HEADERS
   ../src/specificworker.h
-  ../src/PIDcontroller.h
+  ../src/controller.h
+  ../src/localizer.h
+  ../src/localization_types.h
+  ../src/room_layout.h
+  ../src/corner_detector.h
 )
 
 
